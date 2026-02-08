@@ -1,0 +1,99 @@
+version: '3'
+
+
+# which images should be pushed on release.
+vars:
+  IMAGES_TO_BUILD:
+    - images/Containerfile
+
+tasks:
+  default:
+    silent: true
+    cmds:
+      - task --list
+
+  project-init:
+    desc: Initialize project by replacing go-projecttemplate with current directory name
+    cmds:
+      - rg -l go-projecttemplate | grep -v Taskfile.yml | xargs sed -i "s/go-projecttemplate/${PWD##*/}/g"
+
+  build:
+    desc: Build the API binary
+    cmds:
+      - go build -o bin/api ./cmd/api
+    sources:
+      - cmd/**/*.go
+      - internal/**/*.go
+      - go.mod
+    generates:
+      - bin/api
+
+  run:
+    desc: Run the API locally
+    cmds:
+      - go run ./cmd/api
+    deps: [test-unit-go]
+
+  cleanup:
+    desc: Delete the Kind cluster
+    cmds:
+      - kind delete cluster --name kind-danielpodwysocki
+
+  cluster:
+    desc: Create Kind cluster if it doesn't exist
+    cmds:
+      - (kind get clusters | grep danielpodwysocki) || kind create cluster --name danielpodwysocki --config=kind.yaml
+      - kubectl config use-context kind-danielpodwysocki
+
+  develop:
+    desc: Start development environment with Skaffold
+    cmds:
+      - skaffold dev --port-forward=pods
+    deps: [cluster]
+
+  verify-all:
+    desc: Run the full skaffold verify sequence
+    cmds:
+      - skaffold verify -a .skaffold-build.json || (task cleanup && exit 1)
+    deps: [verify-dependencies]
+
+  verify-dependencies:
+    desc: Prep dependencies for e2e testing
+    cmds:
+      - skaffold build --file-output .skaffold-build.json
+      - skaffold deploy -a .skaffold-build.json --load-images=true
+    deps: [cluster]
+
+  cluster-down:
+    desc: Stop and delete the Kind cluster
+    cmds:
+      - kind delete cluster --name danielpodwysocki
+
+  test-unit-go:
+    desc: Run all Go unit tests
+    cmds:
+      - go clean -testcache
+      - go test ./...
+
+  lint-go:
+    desc: Run Go linters
+    cmds:
+      - go vet ./...
+      - go fmt ./...
+
+  lint-js:
+    desc: Run TypeScript type checking for frontends
+    dir: frontends/petbook
+    cmds:
+      - ./node_modules/.bin/vue-tsc --noEmit
+
+  vendor:
+    desc: Vendor dependencies
+    cmds:
+      - go mod tidy
+      - go mod vendor
+
+  docker-build:
+    desc: Build Docker image locally
+    cmds:
+      - docker build -f Containerfile -t go-projecttemplate:latest .

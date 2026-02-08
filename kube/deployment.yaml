@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  creationTimestamp: null
+  labels:
+    app: go-projecttemplate
+  name: go-projecttemplate
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: go-projecttemplate
+  strategy: {}
+  template:
+    metadata:
+      creationTimestamp: null
+      labels:
+        app: go-projecttemplate
+    spec:
+      containers:
+      - image: go-projecttemplate
+        name: go-projecttemplate
+        ports:
+          - containerPort: 3000
+        resources: {}
+status: {}

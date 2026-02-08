@@ -1,0 +1,5 @@
+resources:
+  - deployment.yaml
+  - petbook-frontend-deployment.yaml
+  - dev-tooling.yaml
+

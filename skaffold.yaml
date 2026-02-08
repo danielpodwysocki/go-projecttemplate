@@ -1,0 +1,35 @@
+apiVersion: skaffold/v4beta13
+kind: Config
+metadata:
+  name: go-projecttemplate
+build:
+  artifacts:
+    - image: go-projecttemplate
+      docker:
+        dockerfile: images/pet-api.containerfile
+      sync:
+        manual:
+          - src: "cmd/**/*.go"
+            dest: /app/source/cmd
+          - src: "internal/**/*.go"
+            dest: /app/source/internal
+    - image: petbook-frontend
+      docker:
+        dockerfile: images/petbook.containerfile
+      sync:
+        manual:
+          - src: "frontends/petbook/src/**/*"
+            dest: /app/src
+manifests:
+  kustomize:
+    paths:
+      - kube/
+portForward:
+  - resourceType: deployment
+    resourceName: go-projecttemplate
+    port: 3000
+    localPort: 3000
+  - resourceType: deployment
+    resourceName: petbook-frontend
+    port: 8080
+    localPort: 8080
